@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Ion Channel Selectivity — Interactive Guide</title>
+  <style>
+    /* ====== Reset & base ====== */
+    :root{
+      --bg:#0f1724; --card:#0b1220; --muted:#9aa7bf; --accent:#7dd3fc; --accent-2:#60a5fa;
+      --glass: rgba(255,255,255,0.04);
+      --radius:16px; --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, "Roboto Mono", monospace;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;font-family:Inter,system-ui,Segoe UI,Roboto,'Helvetica Neue',Arial; background:linear-gradient(180deg,#061025 0%, #081224 60%);color:#dfe9f3}
+    .wrap{max-width:1100px;margin:30px auto;padding:28px}
+    header{display:flex;align-items:center;gap:18px;margin-bottom:18px}
+    .logo{width:64px;height:64px;border-radius:12px;background:linear-gradient(135deg,var(--accent),var(--accent-2));display:flex;align-items:center;justify-content:center;font-weight:700;color:#022;box-shadow:0 8px 30px rgba(0,0,0,0.6)}
+    h1{margin:0;font-size:1.6rem}
+    p.lead{color:var(--muted);margin:6px 0 0}
+
+    /* ====== Layout ====== */
+    .grid{display:grid;grid-template-columns:1fr 360px;gap:22px}
+    @media (max-width:980px){.grid{grid-template-columns:1fr} .toc{order:-1}}
+
+    /* ====== Card ====== */
+    .card{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));padding:18px;border-radius:var(--radius);box-shadow:0 6px 18px rgba(2,6,23,0.6);}
+    section h2{margin-top:0}
+
+    /* ====== Visual canvas area ====== */
+    .visual{height:360px;display:flex;align-items:center;justify-content:center;gap:18px}
+    .canvas{flex:1;background:linear-gradient(180deg,#07102a,#081224);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:12px}
+    .controls{display:flex;gap:8px;align-items:center}
+
+    /* ====== Channel SVG styling ====== */
+    svg{width:100%;height:220px}
+    .pore{fill:none;stroke:#0ea5a5;stroke-width:2;opacity:0.12}
+    .oxygen{fill:#ffd5d5;opacity:0.95}
+    .ion{stroke:#06202a;stroke-width:1}
+    .water{opacity:0.12}
+
+    /* ====== Ion badges ====== */
+    .badge{display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border-radius:999px;background:var(--glass);color:var(--accent);font-weight:600}
+    .badge .dot{width:14px;height:14px;border-radius:50%;background:var(--accent);display:inline-block}
+
+    /* ====== Interaction & tooltip ====== */
+    .tooltip{position:relative}
+    .hint{font-size:0.9rem;color:var(--muted)}
+    .tooltip .tt{position:absolute;left:0;top:100%;margin-top:10px;background:#061425;padding:8px;border-radius:10px;border:1px solid rgba(255,255,255,0.03);box-shadow:0 6px 22px rgba(2,6,23,0.6);display:none;width:260px}
+    .tooltip:hover .tt{display:block}
+
+    /* ====== Hydration animation ====== */
+    .ion-wrap{position:relative;width:64px;height:64px;margin:auto}
+    .ion-el{position:absolute;left:0;right:0;top:0;bottom:0;margin:auto;border-radius:50%;display:grid;place-items:center;font-weight:700}
+    .ion-el.k{background:linear-gradient(180deg,#ffe9d6,#ffd2b3);color:#2b1b05;width:38px;height:38px;border:3px solid rgba(255,255,255,0.06)}
+    .ion-el.na{background:linear-gradient(180deg,#e6f0ff,#cde3ff);color:#04204a;width:34px;height:34px;border:3px solid rgba(255,255,255,0.06)}
+    .waters{position:absolute;inset:0;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr)}
+    .water-m{width:18px;height:18px;border-radius:50%;background:rgba(255,255,255,0.08);display:flex;align-items:center;justify-content:center;font-size:10px}
+    /* shrink animation to simulate stripping */
+    .stripping .water-m{animation:shrink 1.2s forwards}
+    @keyframes shrink{0%{transform:scale(1);opacity:1}60%{transform:scale(0.4);opacity:0.7}100%{transform:scale(0);opacity:0}}
+
+    /* ====== Gate animation ====== */
+    .gate{width:100%;height:60px;border-radius:8px;background:linear-gradient(180deg,#07172b,#051322);display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden}
+    .gate .bar{width:80%;height:10px;border-radius:999px;background:linear-gradient(90deg,#0ea5a5,#60a5fa);transform-origin:left center;transition:transform 450ms cubic-bezier(.2,.9,.2,1)}
+    .gate.closed .bar{transform:scaleX(0.02)}
+
+    /* ====== small TOC ====== */
+    .toc{position:sticky;top:28px;height:fit-content}
+    .toc h3{margin:4px 0 6px}
+    .toc ul{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:6px}
+    .toc li a{color:var(--accent);text-decoration:none;font-weight:600}
+
+    /* ====== footer & small print ====== */
+    footer{margin-top:18px;color:var(--muted);font-size:0.9rem}
+
+    /* ====== utility ====== */
+    .row{display:flex;gap:12px;align-items:center}
+    button.btn{background:transparent;border:1px solid rgba(255,255,255,0.05);padding:8px 10px;border-radius:10px;color:var(--accent);cursor:pointer}
+    input[type=range]{accent-color:var(--accent)}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="logo">IC</div>
+      <div>
+        <h1>Ion Channel Selectivity — interactive guide</h1>
+        <p class="lead">Four core mechanisms visualised: Selectivity filter, Hydration shell stripping, Charge & interaction sites, Gatekeepers & triggers. Interactive examples below.</p>
+      </div>
+    </header>
+
+    <div class="grid">
+      <main class="card">
+        <!-- SELECTIVITY FILTER -->
+        <section id="filter">
+          <h2>Selectivity Filter</h2>
+          <p class="hint">The selectivity filter is a narrow region formed by backbone carbonyl oxygens (or side chains) that coordinates dehydrated ions in a size- and chemistry-specific way.</p>
+
+          <div class="visual">
+            <div class="canvas" aria-hidden="false">
+              <svg viewBox="0 0 800 220" role="img" aria-label="Channel cross-section">
+                <!-- channel walls -->
+                <path d="M150 20 Q400 0 650 20" class="pore"/>
+                <path d="M150 200 Q400 220 650 200" class="pore"/>
+
+                <!-- selectivity filter region: ring of oxygens -->
+                <!-- positions are illustrative -->
+                <g id="filter-oxygens">
+                  <circle cx="400" cy="110" r="8" class="oxygen"/>
+                  <circle cx="390" cy="88" r="8" class="oxygen"/>
+                  <circle cx="410" cy="132" r="8" class="oxygen"/>
+                  <circle cx="372" cy="110" r="8" class="oxygen"/>
+                  <circle cx="428" cy="110" r="8" class="oxygen"/>
+                </g>
+
+                <!-- ions path -->
+                <g id="ions">
+                  <g id="ion-k" transform="translate(-160,0)">
+                    <circle class="ion" cx="560" cy="110" r="14" fill="#ffd9b3" />
+                    <text x="560" y="116" text-anchor="middle" font-size="12" fill="#2b1b05">K+</text>
+                  </g>
+                  <g id="ion-na" transform="translate(-160,0)" style="display:none">
+                    <circle class="ion" cx="560" cy="110" r="11" fill="#d6e9ff" />
+                    <text x="560" y="116" text-anchor="middle" font-size="12" fill="#04204a">Na+</text>
+                  </g>
+                </g>
+
+                <!-- animation path -->
+                <path id="pathLeft" d="M160 110 C260 110 320 110 360 110" stroke="transparent" fill="none"/>
+                <path id="pathRight" d="M440 110 C480 110 540 110 640 110" stroke="transparent" fill="none"/>
+              </svg>
+
+              <div class="row controls">
+                <div class="badge"><span class="dot"></span> Example: K⁺ vs Na⁺</div>
+                <button class="btn" id="showK">Show K⁺ passage</button>
+                <button class="btn" id="showNa">Show Na⁺ attempt</button>
+                <div style="flex:1"></div>
+                <div class="tooltip">
+                  <span class="hint">Hover: explanation</span>
+                  <div class="tt">
+                    <strong>Selectivity principle:</strong>
+                    <p style="margin:6px 0 0;color:var(--muted)">K⁺ fits the filter's coordination geometry and energy favorably; Na⁺ is smaller and cannot be optimally coordinated without paying a larger dehydration penalty.</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- side explanation -->
+            <div style="width:280px">
+              <div class="card" style="padding:12px">
+                <h3 style="margin:0">Mechanistic notes</h3>
+                <ul style="color:var(--muted)">
+                  <li>Filter coordinates ions via carbonyl oxygens—mimics hydration shell.</li>
+                  <li>Size & geometry: K+ (~1.33 &Aring;) vs Na+ (~0.95 &Aring;), optimal coordination differs.</li>
+                  <li>Energy tradeoff between dehydration & coordination by filter.</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- HYDRATION SHELL STRIPPING -->
+        <section id="hydration" style="margin-top:18px">
+          <h2>Hydration Shell Stripping</h2>
+          <p class="hint">Ions in solution carry ordered layers of water. Selective permeation often requires partial/complete removal of this shell at the channel mouth.</p>
+
+          <div class="visual" style="height:200px">
+            <div style="flex:0 0 220px;text-align:center">
+              <div class="ion-wrap" id="hydrate-example">
+                <div class="waters" id="waters">
+                  <div></div><div></div><div></div>
+                  <div></div><div></div><div></div>
+                  <div></div><div></div><div></div>
+                </div>
+                <div class="ion-el k" id="ionCenter">K+</div>
+              </div>
+              <div style="margin-top:10px">
+                <button class="btn" id="stripBtn">Strip hydration</button>
+                <button class="btn" id="rehydBtn">Rehydrate</button>
+              </div>
+            </div>
+
+            <div style="flex:1;padding-left:18px">
+              <p class="hint">Press <strong>Strip hydration</strong> to animate water molecules shrinking away — mimics energy-driven dehydration when entering a narrow pore. Use <strong>Rehydrate</strong> to return.</p>
+              <ol style="color:var(--muted)">
+                <li>Initial: ion with intact first hydration shell (~6 waters).</li>
+                <li>During entry: selective filters compensate lost water by coordinating ions with polar groups.</li>
+                <li>Energy landscape: channel must provide favorable interaction energy to offset dehydration cost.</li>
+              </ol>
+            </div>
+          </div>
+        </section>
+
+        <!-- CHARGE & INTERACTION SITES -->
+        <section id="charge" style="margin-top:18px">
+          <h2>Charge & Interaction Sites</h2>
+          <p class="hint">Charged residues (e.g., Asp, Glu, Lys), dipoles, and aromatic cages create energy wells and barriers that select for specific ions or gating behaviours.</p>
+
+          <div class="visual" style="height:160px;align-items:flex-start">
+            <div style="flex:1">
+              <svg viewBox="0 0 600 160" style="height:140px">
+                <!-- sites -->
+                <g id="sites">
+                  <circle cx="80" cy="80" r="14" fill="#ffb3b3"></circle>
+                  <text x="80" y="85" text-anchor="middle" font-size="12">-</text>
+
+                  <circle cx="220" cy="80" r="14" fill="#bfe7ff"></circle>
+                  <text x="220" y="85" text-anchor="middle" font-size="12">+</text>
+
+                  <rect x="320" y="66" width="40" height="28" rx="6" fill="#ffdca3"></rect>
+                  <text x="340" y="84" text-anchor="middle" font-size="12">π</text>
+
+                  <g id="ion-track">
+                    <circle id="moving-ion" cx="20" cy="40" r="12" fill="#ffd9b3"></circle>
+                  </g>
+                </g>
+              </svg>
+
+              <div style="display:flex;gap:8px;align-items:center">
+                <button class="btn" id="moveIon">Move ion across sites</button>
+                <div class="tooltip"><span class="hint">Why it halts</span>
+                  <div class="tt">Positively/negatively charged residues trap ions transiently; aromatic cages stabilise cations by cation-π interactions.</div>
+                </div>
+              </div>
+            </div>
+
+            <div style="width:260px">
+              <div class="card" style="padding:12px">
+                <h4 style="margin:0">Practical example</h4>
+                <p style="color:var(--muted)">Voltage-gated Na channels have charged S4 segments that both sense voltage and influence permeation energy barriers. Acidic residues near pores modulate selectivity for Ca²⁺ or monovalent ions.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- GATEKEEPERS & TRIGGERS -->
+        <section id="gates" style="margin-top:18px">
+          <h2>Gatekeepers & Triggers</h2>
+          <p class="hint">Gates control access — they respond to voltage, ligand binding, mechanical force, or temperature and often act in concert with selectivity filters.</p>
+
+          <div class="visual" style="height:180px;align-items:center;">
+            <div style="flex:1">
+              <div class="gate closed" id="gateEl">
+                <div class="bar"></div>
+              </div>
+              <div style="display:flex;gap:12px;align-items:center;margin-top:12px">
+                <label style="color:var(--muted)">Membrane potential:</label>
+                <input id="voltage" type="range" min="-100" max="100" value="-60">
+                <button class="btn" id="toggleLigand">Toggle ligand</button>
+                <div style="flex:1"></div>
+                <div class="badge">Gate state: <span id="gateState" style="margin-left:8px;color:var(--accent);font-weight:700">Closed</span></div>
+              </div>
+            </div>
+
+            <div style="width:300px">
+              <p class="hint">Move the membrane potential slider. Many voltage-gated channels open when the voltage reaches a threshold because of charged voltage-sensing domains; ligands can stabilise open states.</p>
+              <ul style="color:var(--muted)">
+                <li>Closed &rarr; Open transition often has an energetic cost offset by sensing domain movement.</li>
+                <li>Inactivation gates are separate — channels can be open but non-conducting.</li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <footer>
+          <small>Illustrations are simplified conceptual animations for learning. Real channel geometry and energies are protein-specific and measured using structural biology & electrophysiology.</small>
+        </footer>
+      </main>
+
+      <!-- TOC / sidebar -->
+      <aside class="toc card">
+        <h3>Contents</h3>
+        <ul>
+          <li><a href="#filter">Selectivity Filter</a></li>
+          <li><a href="#hydration">Hydration Shell Stripping</a></li>
+          <li><a href="#charge">Charge & Interaction Sites</a></li>
+          <li><a href="#gates">Gatekeepers & Triggers</a></li>
+        </ul>
+
+        <hr style="border:none;border-top:1px solid rgba(255,255,255,0.03);margin:12px 0">
+        <h4 style="margin:0 0 6px">Quick controls</h4>
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <button class="btn" id="resetAll">Reset visuals</button>
+          <button class="btn" id="explainBtn">Show quick explanation</button>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <script>
+    // ====== Helpers ======
+    function animateAlongPath(el, path, duration=1200, onend) {
+      const pathLength = path.getTotalLength();
+      let start = null;
+      function step(ts){
+        if(!start) start = ts;
+        let t = Math.min((ts-start)/duration,1);
+        const pt = path.getPointAtLength(t*pathLength);
+        el.setAttribute('transform', `translate(${pt.x-560},0)`);
+        if(t<1) requestAnimationFrame(step); else if(onend) onend();
+      }
+      requestAnimationFrame(step);
+    }
+
+    // SELECTIVITY: show K vs Na
+    const showK = document.getElementById('showK');
+    const showNa = document.getElementById('showNa');
+    const ionK = document.getElementById('ion-k');
+    const ionNa = document.getElementById('ion-na');
+    const pathRight = document.getElementById('pathRight');
+    const pathLeft = document.getElementById('pathLeft');
+
+    showK.addEventListener('click', ()=>{
+      ionK.style.display='inline'; ionNa.style.display='none';
+      // Reset
+      ionK.setAttribute('transform','translate(-160,0)');
+      animateAlongPath(ionK, pathLeft, 700, ()=>{
+        animateAlongPath(ionK, pathRight, 900, ()=>{
+          // gentle pulse to show success
+          ionK.querySelector('circle').animate([{transform:'scale(1)'},{transform:'scale(1.15)'},{transform:'scale(1)'}],{duration:400})
+        });
+      });
+    });
+
+    showNa.addEventListener('click', ()=>{
+      ionK.style.display='none'; ionNa.style.display='inline';
+      ionNa.setAttribute('transform','translate(-160,0)');
+      // move partly, then bounce back (repelled)
+      animateAlongPath(ionNa, pathLeft, 700, ()=>{
+        // small attempt to enter filter
+        const circle = ionNa.querySelector('circle');
+        circle.animate([{transform:'translateX(0)'},{transform:'translateX(-10px)'},{transform:'translateX(0)'}],{duration:700})
+        // show 'rejection' flash on oxygens
+        const oxs = document.querySelectorAll('#filter-oxygens circle');
+        oxs.forEach((o,i)=> o.animate([{opacity:1},{opacity:0.3},{opacity:1}],{delay:i*80,duration:500}))
+      })
+    });
+
+    // HYDRATION: strip & rehydrate
+    const stripBtn = document.getElementById('stripBtn');
+    const rehydBtn = document.getElementById('rehydBtn');
+    const hydrateWrap = document.getElementById('hydrate-example');
+
+    stripBtn.addEventListener('click', ()=>{
+      hydrateWrap.classList.add('stripping');
+      // shrink water dots by adding inner elements
+      const waters = hydrateWrap.querySelector('.waters');
+      if(!waters.dataset.state || waters.dataset.state==='full'){
+        Array.from(waters.children).forEach((c,i)=>{
+          if(!c.classList.contains('water-m')){
+            c.classList.add('water-m'); c.textContent='H2O';
+          }
+        });
+        waters.dataset.state='stripped';
+      }
+    });
+    rehydBtn.addEventListener('click', ()=>{
+      hydrateWrap.classList.remove('stripping');
+      const waters = hydrateWrap.querySelector('.waters');
+      Array.from(waters.children).forEach((c)=>{c.classList.remove('water-m'); c.textContent=''});
+      waters.dataset.state='full';
+    });
+
+    // CHARGE: move ion across sites
+    const moveIonBtn = document.getElementById('moveIon');
+    const moving = document.getElementById('moving-ion');
+    moveIonBtn.addEventListener('click', ()=>{
+      // simple sequence: translate across and pause near charged node
+      moving.querySelector('#moving-ion')?.remove(); // ensure consistent
+      const ion = document.getElementById('moving-ion');
+      ion.animate([{transform:'translate(0px,0)'},{transform:'translate(180px,40px)'},{transform:'translate(280px,40px)'}],{duration:1600,easing:'ease-in-out'});
+    });
+
+    // GATE: voltage & ligand
+    const gateEl = document.getElementById('gateEl');
+    const voltage = document.getElementById('voltage');
+    const toggleLigand = document.getElementById('toggleLigand');
+    const gateState = document.getElementById('gateState');
+    let ligandBound=false;
+
+    function updateGate(){
+      const v = parseInt(voltage.value,10);
+      // threshold heuristic: open if v > -20 or ligandBound
+      const open = (v > -20) || ligandBound;
+      if(open){ gateEl.classList.remove('closed'); gateState.textContent='Open'; }
+      else { gateEl.classList.add('closed'); gateState.textContent='Closed'; }
+    }
+    voltage.addEventListener('input', updateGate);
+    toggleLigand.addEventListener('click', ()=>{ ligandBound=!ligandBound; toggleLigand.textContent = ligandBound? 'Unbind ligand' : 'Bind ligand'; updateGate(); });
+    updateGate();
+
+    // Reset control
+    document.getElementById('resetAll').addEventListener('click', ()=>{
+      rehydBtn.click(); document.getElementById('gateState').textContent='Closed'; voltage.value=-60; ligandBound=false; toggleLigand.textContent='Toggle ligand'; updateGate(); document.getElementById('ion-k').style.display='none'; document.getElementById('ion-na').style.display='none';
+    });
+
+    // Quick explain
+    document.getElementById('explainBtn').addEventListener('click', ()=>{
+      alert('Quick summary:\n\n• Selectivity filter: geometric + chemical fit (e.g. K+ vs Na+).\n• Hydration shell: ions must lose waters to enter narrow pores; channel must compensate energetically.\n• Charge sites: residues and dipoles create wells/barriers.\n• Gates: respond to voltage/ligand/mechanical triggers and control access.');
+    });
+
+  </script>
+</body>
+</html>
